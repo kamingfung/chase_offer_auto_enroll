@@ -2,6 +2,10 @@
 
 Functional changes only — full commit-level detail lives in `git log`. Versions use [CalVer](https://calver.org) (`YYYY.M.D`, with a trailing `.N` for same-day releases) instead of semver, since compatibility here is really "does this still work against Chase's current site," not an API contract.
 
+## 2026.12.4.1
+
+- 🔧 The automation script now lives in its own file, `injected-script.js`; no behavior change
+
 ## 2026.11.20.1
 
 - 🐛 **A run no longer hangs on a leftover loading marker**: the script kept waiting while any element with "loading" or "skeleton" in its class existed, even a hidden one. It now counts only visible markers and gives up waiting after 1 minute

@@ -47,6 +47,11 @@ module.exports = [
         }
     },
     {
+        // Exported under Jest only; in the browser `module` is undefined
+        files: ['injected-script.js'],
+        languageOptions: { globals: { module: 'writable' } }
+    },
+    {
         files: ['scripts/**/*.js'],
         languageOptions: {
             sourceType: 'module',

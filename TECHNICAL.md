@@ -6,12 +6,12 @@ This document provides detailed technical information for developers working wit
 
 ### Core Components
 
-**popup.js** - Main extension logic with two distinct execution contexts:
+**popup.js** and **injected-script.js** - the two execution contexts:
 
-- **Popup Context**: Handles UI interactions, message passing, and Chrome API calls
-- **Injected Script Context**: Content script that runs on Chase pages, containing the automation logic
+- **Popup Context** (`popup.js`): Handles UI interactions, message passing, and Chrome API calls
+- **Injected Script Context** (`injected-script.js`): Content script that runs on Chase pages, containing the automation logic
 
-**Key Architectural Pattern**: The extension uses Chrome's `scripting.executeScript` API to inject a complete automation script into the Chase page. This injected script operates independently and communicates back to the popup via `chrome.runtime.sendMessage`.
+**Key Architectural Pattern**: The extension uses Chrome's `scripting.executeScript` API to inject the automation file `injected-script.js` into the Chase page. This injected script operates independently and communicates back to the popup via `chrome.runtime.sendMessage`.
 
 ### File Structure
 
@@ -19,7 +19,8 @@ This document provides detailed technical information for developers working wit
 chase-offer-adder/
 ├── manifest.json          # Chrome extension manifest (v3)
 ├── popup.html             # Extension popup UI
-├── popup.js               # Main extension logic
+├── popup.js               # Popup logic
+├── injected-script.js     # Automation injected into the Chase page
 ├── eslint.config.cjs      # ESLint configuration
 ├── package.json           # Node.js dependencies and scripts
 ├── images/                # Extension icons and screenshots
@@ -201,7 +202,7 @@ Optional: install [`just`](https://github.com/casey/just) (`brew install just`) 
 ### Test Environment
 
 - **Jest + JSDOM**: Tests run in a simulated browser environment
-- **Real code, not copies**: Tests load the shipped `popup.js` against the real `popup.html` markup. They never re-implement its logic, so a selector or behaviour change in `popup.js` is what the tests check
+- **Real code, not copies**: Tests load the shipped `popup.js` against the real `popup.html` markup, and `require` the shipped `injected-script.js` directly. They never re-implement their logic, so a selector or behaviour change there is what the tests check
 - **Chrome API Mocking**: `tests/setup.js` mocks `chrome.runtime`, `tabs`, `scripting`, `storage.local`, and `notifications`
 - **Fake timers**: The automation runs on timeouts (1.5s per offer, 2s retries), so tests drive it with `jest.advanceTimersByTimeAsync`
 
@@ -209,13 +210,13 @@ Optional: install [`just`](https://github.com/casey/just) (`brew install just`) 
 
 **tests/setup.js** - Chrome API mocks (`runtime`, `tabs`, `scripting`, `storage.local`, `notifications`) and a writable `window.location` stub that tests change with `setPageLocation(hostname, hash)`.
 
-**tests/helpers.js** - `loadPopup(stored, { tabUrl })` renders `popup.html`, optionally pre-seeds `chrome.storage` (to simulate reopening the popup mid-run), points the active tab at `tabUrl`, and loads `popup.js`. `clickRunAndGetInjectedScript()` clicks ADD OFFERS and returns the function handed to `chrome.scripting.executeScript`.
+**tests/helpers.js** - `loadPopup(stored, { tabUrl })` renders `popup.html`, optionally pre-seeds `chrome.storage` (to simulate reopening the popup mid-run), points the active tab at `tabUrl`, and loads `popup.js`.
 
 **tests/popup.test.js** - Popup behaviour: injecting only into HTTPS `chase.com` tabs (refusing look-alike, plain-HTTP, and non-Chase hosts), injection errors, the already-running warning, Pause/Resume messages, the progress bar (including clamping), restoring progress and pause state after reopening, and the completion summary (merchant names, account names rendered as text, cleared between runs, one notification).
 
 **tests/injected-script.test.js** - Runs the real injected script against a fake Chase Offers page shaped like the October 2026 markup: a paging "Recommended offers" carousel, an offer grid with some offers already added, and two accounts behind the account sheet. Covers adding every un-added offer across pages and accounts, the summary per account, the pre-October combobox fallback, progress persistence, Pause/Resume (including pausing during startup), the host and double-run guards, detail-page back navigation, waiting while the page loads, and overview-redirect recovery that reads the account id only from option attributes.
 
-When Chase changes its markup, update the fake page in `buildChasePage()` to match the new saved page in `reference/`, then fix `popup.js` until the tests pass again.
+When Chase changes its markup, update the fake page in `buildChasePage()` to match the new saved page in `reference/`, then fix `injected-script.js` until the tests pass again.
 
 ## Critical Implementation Details
 
@@ -230,7 +231,7 @@ The retry mechanism prevents premature tab/account switching when pages are stil
 - **Section Awareness**: Identifies whether buttons are in carousel (featured offers) or grid (all offers) sections
 - **Progress Preservation**: Only switches tabs/accounts after exhausting all retry attempts
 
-**Implementation (popup.js:282-357):**
+**Implementation (`injected-script.js`):**
 
 ```javascript
 // Enhanced retry logic with loading detection
@@ -431,7 +432,7 @@ Defined in `.github/workflows/ci.yml`, runs on every push/PR to `main`/`master` 
 
 - **`check`** (matrix: Node 18 and 20): install deps, `prettier --check`, `eslint`, `jest --ci --coverage`, and `node scripts/validate-manifest.js`
 - **`secrets`**: full git-history secret scan via [`gitleaks/gitleaks-action`](https://github.com/gitleaks/gitleaks-action) (checks out with `fetch-depth: 0` so it sees the whole history, not just the latest commit)
-- **`package`** (only on `main`/`master`, requires `check` and `secrets` to pass): zips `manifest.json`, `popup.html`, `popup.js`, `popup.css`, and `images/` into `chase-offer-adder-v<version>.zip` and uploads it as a workflow artifact (30-day retention)
+- **`package`** (only on `main`/`master`, requires `check` and `secrets` to pass): zips `manifest.json`, `popup.html`, `popup.js`, `injected-script.js`, `popup.css`, and `images/` into `chase-offer-adder-v<version>.zip` and uploads it as a workflow artifact (30-day retention)
 
 Run the same checks locally with `just ci` (requires `gitleaks`; see [Pre-commit Hooks](#pre-commit-hooks)), or the lighter `just check` for just format/lint/test without the manifest/secrets checks.
 

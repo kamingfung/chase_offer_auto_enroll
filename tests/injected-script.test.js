@@ -2,12 +2,12 @@
  * @jest-environment jsdom
  */
 
-const {
-    setPageLocation,
-    loadPopup,
-    clickRunAndGetInjectedScript,
-    sentMessages
-} = require('./helpers');
+const { setPageLocation, sentMessages } = require('./helpers');
+
+/** Run the injected script file, as Chrome does when the popup injects it into the page. */
+function runInjectedScript() {
+    require('../injected-script.js')();
+}
 
 /**
  * A fake Chase Offers page shaped like the October 2026 markup: a "Recommended offers"
@@ -144,15 +144,13 @@ const twoCards = [
 ];
 
 /**
- * Load the popup, build the fake Chase page (after the popup, which resets the body),
- * click ADD OFFERS, and run the injected script on the page.
+ * Build the fake Chase page on a clean body and run the injected script on it.
  */
 function startRun(pageOptions) {
-    loadPopup();
     const page = buildChasePage(pageOptions);
-    clickRunAndGetInjectedScript()();
-    // The injected script registers its own pause/resume listener after the popup's
-    const scriptListener = chrome.runtime.onMessage.addListener.mock.calls.at(-1)[0];
+    runInjectedScript();
+    // The injected script registers its own pause/resume listener (none if a guard stops it)
+    const scriptListener = chrome.runtime.onMessage.addListener.mock.calls.at(-1)?.[0];
     return { page, scriptListener };
 }
 
@@ -172,6 +170,8 @@ describe('Injected automation script', () => {
         Element.prototype.scrollIntoView = jest.fn();
         window.scrollTo = jest.fn();
         setPageLocation();
+        document.body.innerHTML = '';
+        window.__chaseOfferAdderRunning = false;
     });
 
     afterEach(() => {
@@ -268,7 +268,7 @@ describe('Injected automation script', () => {
             const { page } = startRun({ accounts: twoCards });
             await jest.advanceTimersByTimeAsync(1200);
 
-            clickRunAndGetInjectedScript()();
+            runInjectedScript();
             await jest.advanceTimersByTimeAsync(120000);
 
             expect(sentMessages('already_running')).toHaveLength(1);
@@ -293,7 +293,7 @@ describe('Injected automation script', () => {
             startRun({ accounts: twoCards });
             await jest.advanceTimersByTimeAsync(120000);
 
-            clickRunAndGetInjectedScript()();
+            runInjectedScript();
             await jest.advanceTimersByTimeAsync(60000);
 
             expect(sentMessages('already_running')).toHaveLength(0);
@@ -400,7 +400,6 @@ describe('Injected automation script', () => {
         });
 
         test('clicks an offer with no identifier only once when Chase ignores the click', async () => {
-            loadPopup();
             const tile = document.createElement('a');
             tile.setAttribute('role', 'button');
             tile.setAttribute('data-cy', 'commerce-tile');
@@ -409,7 +408,7 @@ describe('Injected automation script', () => {
             tile.addEventListener('click', clicks);
             document.body.append(tile);
 
-            clickRunAndGetInjectedScript()();
+            runInjectedScript();
             await jest.advanceTimersByTimeAsync(60000);
 
             expect(clicks).toHaveBeenCalledTimes(1);

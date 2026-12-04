@@ -2,8 +2,9 @@
  * @jest-environment jsdom
  */
 
-const { loadPopup, clickRunAndGetInjectedScript } = require('./helpers');
+const { loadPopup } = require('./helpers');
 
+const clickRun = () => document.getElementById('runScriptButton').click();
 const $ = id => document.getElementById(id);
 const isShown = el => el.style.display !== 'none' && el.style.display !== '';
 
@@ -20,11 +21,11 @@ describe('Popup', () => {
     test('injects the automation script into the active tab', () => {
         loadPopup();
 
-        clickRunAndGetInjectedScript();
+        clickRun();
 
         expect(chrome.scripting.executeScript).toHaveBeenCalledWith({
             target: { tabId: 7 },
-            func: expect.any(Function)
+            files: ['injected-script.js']
         });
     });
 
@@ -37,7 +38,7 @@ describe('Popup', () => {
     ])('refuses to inject into %s', (_label, tabUrl) => {
         loadPopup({}, { tabUrl });
 
-        clickRunAndGetInjectedScript();
+        clickRun();
 
         expect(chrome.scripting.executeScript).not.toHaveBeenCalled();
         expect($('status').textContent).toBe('Open your Chase Offers page first.');
@@ -47,7 +48,7 @@ describe('Popup', () => {
         loadPopup();
         chrome.scripting.executeScript.mockRejectedValue(new Error('Cannot access this page'));
 
-        clickRunAndGetInjectedScript();
+        clickRun();
         await Promise.resolve();
         await Promise.resolve();
 

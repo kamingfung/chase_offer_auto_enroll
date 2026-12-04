@@ -87,7 +87,7 @@ package:
     set -eu
     version=$(node -p "require('./manifest.json').version")
     zip -r "chase-offer-adder-v${version}.zip" \
-        manifest.json popup.html popup.js popup.css images/ \
+        manifest.json popup.html popup.js injected-script.js popup.css images/ \
         -x "*.DS_Store"
     echo "✓ Packaged chase-offer-adder-v${version}.zip"
 

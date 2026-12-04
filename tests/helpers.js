@@ -44,17 +44,10 @@ function loadPopup(stored = {}, options = {}) {
     return chrome.runtime.onMessage.addListener.mock.calls[listenersBefore][0];
 }
 
-/** Click "ADD OFFERS" and return the function the popup handed to executeScript, if any. */
-function clickRunAndGetInjectedScript() {
-    document.getElementById('runScriptButton').click();
-    const call = chrome.scripting.executeScript.mock.calls.at(-1);
-    return call ? call[0].func : null;
-}
-
 /** Messages the injected script sent to the popup, optionally filtered by status. */
 function sentMessages(status) {
     const messages = chrome.runtime.sendMessage.mock.calls.map(call => call[0]);
     return status ? messages.filter(m => m.status === status) : messages;
 }
 
-module.exports = { setPageLocation, loadPopup, clickRunAndGetInjectedScript, sentMessages };
+module.exports = { setPageLocation, loadPopup, sentMessages };

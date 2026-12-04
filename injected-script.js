@@ -3,11 +3,22 @@
 // Under Jest, `module` exists and the function is exported for tests to call;
 // in the browser, `module` is undefined and the function runs on injection.
 function chaseOfferAdderScript() {
+    // The popup may be closed (no receiver: rejected promise) or the extension reloaded
+    // mid-run (context invalidated: thrown error). Neither may surface on the Chase page.
+    const safeSend = payload => {
+        try {
+            const pending = chrome.runtime.sendMessage(payload);
+            if (pending && pending.catch) pending.catch(() => {});
+        } catch {
+            // Nothing to do: the run goes on without a popup.
+        }
+    };
+
     // Defense in depth: the popup already checks the tab URL, but never run
     // the automation (which clicks around and reads the DOM) on a non-Chase page.
     // Both guard messages bypass reportStatus so they don't overwrite a running copy's saved state.
     if (!/(^|\.)chase\.com$/.test(window.location.hostname)) {
-        chrome.runtime.sendMessage({
+        safeSend({
             status: 'click_error',
             message: 'This page is not a Chase page.'
         });
@@ -18,14 +29,14 @@ function chaseOfferAdderScript() {
     // a guard, two copies would both register message listeners and both click
     // offers, doubling counts and racing each other.
     if (window.__chaseOfferAdderRunning) {
-        chrome.runtime.sendMessage({ status: 'already_running' });
+        safeSend({ status: 'already_running' });
         return;
     }
     window.__chaseOfferAdderRunning = true;
 
     // Persist every status update so the popup can restore its UI after being closed/reopened
     const reportStatus = payload => {
-        chrome.runtime.sendMessage(payload);
+        safeSend(payload);
         // Progress is saved separately: the latest message (e.g. account_switched) often has no counts
         const update = { chaseOfferStatus: payload };
         if (payload.status === 'script_started') {

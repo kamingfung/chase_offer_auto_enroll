@@ -2,6 +2,10 @@
 
 Functional changes only — full commit-level detail lives in `git log`. Versions use [CalVer](https://calver.org) (`YYYY.M.D`, with a trailing `.N` for same-day releases) instead of semver, since compatibility here is really "does this still work against Chase's current site," not an API contract.
 
+## 2026.12.4.3
+
+- 🐛 **A closed popup or reloaded extension no longer logs an uncaught error on the Chase page**: status messages to the popup are now sent safely
+
 ## 2026.12.4.2
 
 - 🐛 **The popup footer showed a stale hardcoded version**: it now reads the version from the manifest

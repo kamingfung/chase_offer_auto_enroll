@@ -254,6 +254,37 @@ describe('Injected automation script', () => {
     });
 
     describe('guards', () => {
+        test.each([
+            [
+                'rejects (popup closed)',
+                () => Promise.reject(new Error('Receiving end does not exist'))
+            ],
+            [
+                'throws (extension reloaded)',
+                () => {
+                    throw new Error('Extension context invalidated.');
+                }
+            ]
+        ])('a sendMessage that %s does not stop the run or leak an error', async (_name, impl) => {
+            const unhandled = jest.fn();
+            process.on('unhandledRejection', unhandled);
+            chrome.runtime.sendMessage.mockImplementation(impl);
+
+            const { page } = startRun({ accounts: twoCards });
+            await jest.advanceTimersByTimeAsync(120000);
+            jest.useRealTimers();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            process.off('unhandledRejection', unhandled);
+
+            expect(unhandled).not.toHaveBeenCalled();
+            expect(page.clicks).toHaveLength(5);
+            expect(chrome.storage.local.set).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    chaseOfferStatus: expect.objectContaining({ status: 'script_completed' })
+                })
+            );
+        });
+
         test('refuses to run on a non-Chase page', async () => {
             setPageLocation('chase.com.evil.example');
             const { page } = startRun({ accounts: twoCards });

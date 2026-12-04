@@ -1,6 +1,6 @@
 {
     "name": "chase-offer-adder",
-    "version": "2026.12.4.2",
+    "version": "2026.12.4.3",
     "description": "Chrome extension to automatically add Chase offers",
     "main": "popup.js",
     "type": "module",

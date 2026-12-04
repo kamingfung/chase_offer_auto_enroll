@@ -4,6 +4,7 @@
 global.chrome = {
     runtime: {
         sendMessage: jest.fn(),
+        getManifest: jest.fn(() => ({ version: '1.2.3.4' })),
         onMessage: {
             addListener: jest.fn(),
             removeListener: jest.fn()

@@ -18,6 +18,12 @@ describe('Popup', () => {
         expect(isShown($('progressContainer'))).toBe(false);
     });
 
+    test('footer shows the manifest version', () => {
+        loadPopup();
+
+        expect($('footerText').textContent).toBe('v1.2.3.4 | by fkm');
+    });
+
     test('injects the automation script into the active tab', () => {
         loadPopup();
 

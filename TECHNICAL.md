@@ -345,7 +345,7 @@ Before lint-staged runs, the hook also scans staged changes for secrets with [gi
 {
     "manifest_version": 3,
     "name": "Chase Offer Adder",
-    "version": "2026.10.12.3",
+    "version": "2026.12.4.2",
     "permissions": ["activeTab", "scripting", "notifications", "storage"],
     "action": {
         "default_popup": "popup.html",

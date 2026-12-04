@@ -11,6 +11,9 @@ const dogHeader = document.getElementById('dog-header');
 const dogWorking = document.getElementById('dog-working');
 const dogSuccess = document.getElementById('dog-success');
 
+document.getElementById('footerText').textContent =
+    `v${chrome.runtime.getManifest().version} | by fkm`;
+
 let isPaused = false;
 
 // Helper to switch dog images
